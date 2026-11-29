@@ -387,6 +387,7 @@ final class Engine {
         var cmd = "firebase appdistribution:distribute \(file) --app \(q(app)) --release-notes \(q("\(sha.prefix(7)) \(subject)"))"
         if let groups = active.firebaseGroups, !groups.isEmpty { cmd += " --groups \(q(groups))" }
         let ok = await sh(cmd).ok
+        if stopRequested { return }   // being stopped is not a failure: no event, no history mark
         if let i = history.firstIndex(where: { $0.sha == sha }) {
             history[i].uploaded = (history[i].uploaded ?? [:]).merging([p.rawValue: ok]) { $1 }
         }
@@ -470,12 +471,14 @@ final class Engine {
         let x = await sh("xcrun xcdevice list --timeout 5 2>/dev/null", quiet: true, timeout: 60)
         let sim = await sh("xcrun simctl list devices booted -j 2>/dev/null", quiet: true, timeout: 60)
         var a = await sh("adb devices -l 2>/dev/null", quiet: true, timeout: 60)
-        if Self.parseAdb(a.out).isEmpty, let phone = await phoneAdbMissed() {
+        if a.ok, Self.parseAdb(a.out).isEmpty, let phone = await phoneAdbMissed() {
             // adb's background server sometimes stops noticing phones (after sleep or a network change); restarting it is the cure.
             lastAdbRestart = .now
+            adbRestarts += 1
             append("[Android connection service restarted: it had stopped seeing \(phone)]\n")
             a = await sh("adb kill-server; adb start-server && sleep 3 && adb devices -l 2>/dev/null", quiet: true, timeout: 60)
         }
+        if Self.parseAdb(a.out).contains(where: { $0.id.contains("._adb-tls-connect") }) { adbRestarts = 0 }   // seen again: the disappearance is over
         guard x.ok || sim.ok || a.ok else { return }
         let seen = Self.parseXcdevice(x.out) + Self.parseSimctl(sim.out) + Self.parseAdb(a.out)
         for i in devices.indices { devices[i].online = false }
@@ -491,16 +494,22 @@ final class Engine {
     }
 
     private var lastAdbRestart = Date.distantPast
+    private var adbRestarts = 0   // restarts tried for the disappearance in progress; a phone adb cannot list (e.g. unauthorized) must not cost one every five minutes forever
 
     /// The name of a known Wi-Fi Android phone that is announcing itself on the network although adb lists nothing.
     /// ponytail: only acts when adb lists no device at all, and at most every five minutes, because a restart
     /// drops every adb session on the Mac (Android Studio, flutter run). Loosen if a stale server with other devices attached shows up.
+    /// Also at most twice per disappearance: a phone adb cannot list (unauthorized, waiting for a tap) would
+    /// otherwise cost a restart every five minutes forever. The count resets when adb sees the phone again
+    /// or it stops announcing.
     private func phoneAdbMissed() async -> String? {
         // skip the three-second network browse unless a Wi-Fi Android phone has ever been seen
         guard devices.contains(where: { $0.id.contains("._adb-tls-connect") }), Date().timeIntervalSince(lastAdbRestart) > 300 else { return nil }
         // dns-sd never exits by itself; the time limit ends it. Not through sh(), so the expected timeout isn't logged.
         let bonjour = await runShell("dns-sd -B _adb-tls-connect._tcp local.", env: await environment(), cwd: nil, timeout: 3).out
-        return Self.announced(devices, in: bonjour)?.name
+        guard let found = Self.announced(devices, in: bonjour) else { adbRestarts = 0; return nil }   // no longer announcing: the disappearance is over
+        guard adbRestarts < 2 else { return nil }
+        return found.name
     }
 
     /// The first of `phones` whose wireless-debugging service name appears in `dns-sd -B` output.
@@ -605,6 +614,7 @@ final class Engine {
             ok = copy.ok
             if !ok { append("[built, but no artifact at \(active.artifact(p)) — check the path in Settings]\n\(copy.out)\n") }
         }
+        if stopRequested { append("[\(p.label) build stopped]\n"); return }   // stopped during the copy: not a failure either
         if ok { built[p] = sha; failed[p] = nil } else { failed[p] = sha; events.append("\(p.label) build failed") }
         append("[\(p.label) build \(ok ? "succeeded" : "FAILED") for \(sha.prefix(7))]\n")
         record(sha, p, ok)
