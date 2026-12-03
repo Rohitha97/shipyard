@@ -117,7 +117,6 @@ Because pull request titles become the release notes, write them for users: what
 ## Known gaps (don't "fix" silently; raise them)
 
 - The app is ad-hoc signed and not notarized.
-- The repository has no license file.
 - Only the Flutter path has been run on real projects; the other project types use standard commands that are untested.
 - Firebase upload for iOS uses the development-signed build.
 - A phone connected by USB and Wi-Fi at once shows as two devices.
