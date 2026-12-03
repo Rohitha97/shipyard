@@ -2,6 +2,10 @@
 
 # Shipyard
 
+[![Latest release](https://img.shields.io/github/v/release/Rohitha97/shipyard)](../../releases/latest)
+![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-blue)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A Mac menu-bar app that watches a Git branch of your mobile app project and, every time something is merged, builds the app and installs it on every phone, tablet and simulator connected to your Mac — over USB or Wi-Fi.
 
 Merge a pull request, pick up your phone, and the new build is already there. Works with Flutter, React Native, native iOS (Swift) and native Android (Kotlin) projects, and anything else you can build from a command line.
@@ -129,6 +133,7 @@ Every new build is then uploaded and the group is notified. iOS uploads use the 
 - Removing a project from Shipyard deletes its build copy and kept builds, never your project folder.
 - Devices are found with Xcode's tools and `adb`, so the list is the same whatever the project is built with.
 - If `adb` stops noticing a Wi-Fi phone that is still announcing itself on the network, Shipyard restarts the adb server (at most every five minutes, at most twice until the phone is seen again, and only when adb lists no devices). This briefly drops other adb sessions on the Mac.
+- A phone connected by USB and Wi-Fi at the same time shows up as two devices.
 - iOS apps can only be built on a Mac, and Shipyard itself is Mac-only.
 
 ## Security
@@ -163,3 +168,25 @@ open Shipyard.app --args --demo
 ```
 
 Don't run it while the app is open on the same project; they share a build folder.
+
+## Updating
+
+Shipyard does not update itself. To update, download the [latest release](../../releases/latest) and replace the app in your Applications folder. Your projects, devices and kept builds are stored outside the app, so they stay as they are.
+
+## Uninstall
+
+1. Quit Shipyard and move `Shipyard.app` to the Trash.
+2. To remove kept builds and build copies, delete the `~/.shipyard` folder.
+3. To remove saved settings, run `defaults delete local.shipyard`.
+
+Your own project folders are never touched.
+
+## Feedback and contributing
+
+Found a bug or want a feature? [Open an issue](../../issues). It helps to include your macOS version, the project type and the relevant lines from the build log.
+
+Pull requests are welcome. Before opening one, run `./build-app.sh` and check that it prints `selftest ok`. The app is plain Swift and SwiftUI with no dependencies; please keep it that way.
+
+## License
+
+[MIT](LICENSE). Free to use, change and share.
