@@ -10,9 +10,7 @@ A Mac menu-bar app that watches a Git branch of your mobile app project and, eve
 
 Merge a pull request, pick up your phone, and the new build is already there. Works with Flutter, React Native, native iOS (Swift) and native Android (Kotlin) projects, and anything else you can build from a command line.
 
-[![Shipyard demo video: the device list, branch picker, build history, build log and settings, shown with sample data](docs/demo-poster.jpg)](docs/demo.mp4)
-
-**[▶ Watch the 40-second demo](docs/demo.mp4)** (with sound; sample data only)
+https://github.com/user-attachments/assets/0fbffa34-e7f4-481d-ab9f-56970f4d0e90
 
 ![Shipyard's main window: Start, Stop and Build buttons beside the latest commit, and a list of devices showing each one's connection, installed commit and whether it has the latest build](docs/devices.jpg)
 
