@@ -386,7 +386,8 @@ final class Engine {
         let subject = history.first { $0.sha == sha }?.subject ?? ""
         var cmd = "firebase appdistribution:distribute \(file) --app \(q(app)) --release-notes \(q("\(sha.prefix(7)) \(subject)"))"
         if let groups = active.firebaseGroups, !groups.isEmpty { cmd += " --groups \(q(groups))" }
-        let ok = await sh(cmd).ok
+        // The firebase tool writes firebase-debug.log where it runs and quits if it can't; an app's own folder is "/".
+        let ok = await sh(cmd, cwd: archive(sha, p)).ok
         if let i = history.firstIndex(where: { $0.sha == sha }) {
             history[i].uploaded = (history[i].uploaded ?? [:]).merging([p.rawValue: ok]) { $1 }
         }
